@@ -5,13 +5,11 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
-# Base directory fix (important for hosting)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 OUTPUT_FOLDER = os.path.join(BASE_DIR, 'outputs')
 
-# Create folders if not exist
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
@@ -64,37 +62,31 @@ def encrypt_file():
         if file.filename == '':
             return jsonify({'error': 'No file selected'}), 400
 
-        # Get original extension
         original_ext = request.form.get('original_ext', '').lower()
         
-        # Save uploaded file with original name first
         original_filename = secure_filename(file.filename)
         uid = str(uuid.uuid4())[:8]
         temp_path = os.path.join(UPLOAD_FOLDER, f"{uid}_temp_{original_filename}")
         file.save(temp_path)
         
-        # If it was ZIP file, rename to APK
         if original_ext == 'zip':
             apk_filename = original_filename.replace('.zip', '.apk') if original_filename.endswith('.zip') else original_filename + '.apk'
             input_path = os.path.join(UPLOAD_FOLDER, f"{uid}_{apk_filename}")
-            # Rename the file from .zip to .apk
             os.rename(temp_path, input_path)
-            print(f"✅ Renamed ZIP to APK: {original_filename} -> {apk_filename}")
+            print(f" Renamed ZIP to APK: {original_filename} -> {apk_filename}")
         else:
             input_path = temp_path
-            print(f"✅ Processing file as is: {original_filename}")
+            print(f" Processing file as is: {original_filename}")
         
         # Read file
         with open(input_path, 'rb') as f:
             data = f.read()
         
-        print(f"📦 File size: {len(data)} bytes")
+        print(f" File size: {len(data)} bytes")
         
-        # Encrypt
         key = derive_key(package_name)
         encrypted = encrypt(data, key)
         
-        # Save output - Pehle wala filename
         output_filename = "ṩỹṧ꙱ṫḗṃ.tmp"
         output_path = os.path.join(OUTPUT_FOLDER, f"{uid}_{output_filename}")
         
